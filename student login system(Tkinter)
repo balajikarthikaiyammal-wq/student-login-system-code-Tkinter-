@@ -1,0 +1,107 @@
+import tkinter as tk
+from tkinter import messagebox
+import sqlite3
+
+# -------------------- DATABASE SETUP --------------------
+
+conn = sqlite3.connect("database.db")
+cursor = conn.cursor()
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS students (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    roll TEXT,
+    dept TEXT
+)
+""")
+conn.commit()
+
+# -------------------- MAIN WINDOW --------------------
+
+app = tk.Tk()
+app.title("Student Management System")
+app.geometry("500x500")
+
+# -------------------- FUNCTIONS --------------------
+
+def login():
+    if username.get() == "admin" and password.get() == "1234":
+        login_frame.pack_forget()
+        main_frame.pack()
+    else:
+        messagebox.showerror("Login Failed", "Invalid Credentials")
+
+def add_student():
+    cursor.execute(
+        "INSERT INTO students (name, roll, dept) VALUES (?, ?, ?)",
+        (name_entry.get(), roll_entry.get(), dept_entry.get())
+    )
+    conn.commit()
+    messagebox.showinfo("Success", "Student Added")
+    clear_fields()
+
+def view_students():
+    cursor.execute("SELECT * FROM students")
+    records = cursor.fetchall()
+    output.delete("1.0", tk.END)
+    for row in records:
+        output.insert(tk.END, f"{row}\n")
+
+def delete_student():
+    cursor.execute("DELETE FROM students WHERE roll=?", (roll_entry.get(),))
+    conn.commit()
+    messagebox.showinfo("Deleted", "Student Removed")
+    clear_fields()
+
+def clear_fields():
+    name_entry.delete(0, tk.END)
+    roll_entry.delete(0, tk.END)
+    dept_entry.delete(0, tk.END)
+
+# -------------------- LOGIN FRAME --------------------
+
+login_frame = tk.Frame(app)
+login_frame.pack(pady=100)
+
+tk.Label(login_frame, text="Admin Login", font=("Arial", 18)).pack(pady=10)
+
+username = tk.Entry(login_frame)
+username.pack(pady=5)
+username.insert(0, "admin")
+
+password = tk.Entry(login_frame, show="*")
+password.pack(pady=5)
+password.insert(0, "1234")
+
+tk.Button(login_frame, text="Login", command=login).pack(pady=10)
+
+# -------------------- MAIN FRAME --------------------
+
+main_frame = tk.Frame(app)
+
+tk.Label(main_frame, text="Student Management", font=("Arial", 18)).pack(pady=10)
+
+name_entry = tk.Entry(main_frame)
+name_entry.pack(pady=5)
+name_entry.insert(0, "Name")
+
+roll_entry = tk.Entry(main_frame)
+roll_entry.pack(pady=5)
+roll_entry.insert(0, "Roll No")
+
+dept_entry = tk.Entry(main_frame)
+dept_entry.pack(pady=5)
+dept_entry.insert(0, "Department")
+
+tk.Button(main_frame, text="Add Student", command=add_student).pack(pady=5)
+tk.Button(main_frame, text="View Students", command=view_students).pack(pady=5)
+tk.Button(main_frame, text="Delete Student", command=delete_student).pack(pady=5)
+
+output = tk.Text(main_frame, height=10)
+output.pack(pady=10)
+
+# -------------------- RUN APP --------------------
+
+app.mainloop()
+conn.close()
